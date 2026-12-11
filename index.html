@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Cyber-Vet · Plaza de Maipú</title>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="cross"></div>
+  <div id="spdbox" class="t"><div><b id="spd">0.0</b> m/s</div><div class="st" id="st">QUIETO</div></div>
+  <canvas id="mm" width="140" height="140"></canvas><div id="mmf"></div>
+  <div id="bigmap"><canvas id="bm"></canvas><div id="bmh">M · cerrar &nbsp;|&nbsp; rueda · zoom &nbsp;|&nbsp; arrastrar · mover &nbsp;|&nbsp; R · foto de referencia &nbsp;|&nbsp; C · centrar</div></div>
+  <button id="btn" type="button">Ajustes (T)</button>
+  <div id="uf" class="t">
+    <div id="pwrap"><canvas id="portrait" width="64" height="64"></canvas><b id="lvb">1</b></div>
+    <div class="col">
+      <div id="lvl">LVL 1 · SIN PROFESIÓN</div>
+      <div class="bar hp"><i id="hp"></i><span id="hpt"></span></div>
+      <div class="bar en"><i id="en"></i><span id="ent"></span></div>
+      <div class="bar sta"><i id="sta"></i></div>
+      <div class="pet">CYBER-PUPPY</div>
+    </div>
+  </div>
+  <div id="skills" class="t"></div>
+  <div id="xp"><i id="xpi"></i></div>
+  <div id="help" class="t"><b>WASD</b> mover · <b>Espacio</b> saltar ×2 (+dirección: lateral, diagonal, voltereta atrás) · <b>Shift</b> sprint · <b>C</b> deslizar · <b>V</b> primera persona<br><b>E</b> interactuar · <b>I</b> mochila · <b>H</b> botiquín · <b>Clic</b>/<b>1</b> dardo · <b>2</b>/<b>clic der.</b> pulso · <b>3</b> perro · <b>4</b> vínculo<br><b>Mando:</b> RT dardo · LT pulso · Y perro · LB vínculo</div>
+  <div id="keys" class="t"><b>F1</b> controles · <b>E</b> usar · <b>I</b> mochila · <b>H</b> botiquín · <b>M</b> mapa · <b>T</b> ajustes</div>
+  <div id="toast"></div>
+  <div id="flash"></div>
+  <div id="sceneFade"></div>
+  <div id="panel">
+    <h2>Ajustes de movimiento</h2>
+    <div id="sliders"></div>
+    <div class="row"><label>Resolución del pixelado</label>
+      <select id="res"><option value="320x180">320×180 (muy grueso)</option><option value="480x270">480×270 (referencia)</option><option value="640x360">640×360 (fino)</option><option value="960x540">960×540</option><option value="1280x720" selected>1280×720 (nítido)</option><option value="1920x1080">1920×1080 (máximo)</option></select></div>
+    <div class="row"><label>Calidad gráfica</label>
+      <select id="qual"><option value="alto">Alta (Bloom + sombras + suavizado)</option><option value="medio">Media (Bloom + sombras)</option><option value="bajo">Baja (Sin bloom ni sombras)</option></select></div>
+    <button id="reset" type="button">Restablecer</button><button id="copy" type="button">Copiar ajustes</button>
+    <h2 style="margin-top:14px">Pruebas</h2>
+    <button id="lvlup" type="button">Subir de nivel</button><button id="wipe" type="button">Borrar progreso</button>
+    <textarea id="json" readonly></textarea>
+  </div>
+  <div id="bossbar" hidden><div id="bbp"></div><div class="bbf"><i id="bbi"></i></div><span id="bbn"></span></div>
+  <button id="backpackOpen" type="button">Mochila (I)</button>
+  <div id="start">
+    <h1>CYBER-VET</h1>
+    <p>Plaza de Maipú · Refugio Metro PM-01</p>
+    <p class="sub">WASD mover · E interactuar · I mochila · H botiquín · M mapa · T ajustes</p>
+    <button type="button" id="continueBtn" hidden>CONTINUAR PARTIDA</button>
+    <button type="button" class="go">JUGAR</button>
+  </div>
+  <div id="backpack" role="dialog" aria-modal="true" aria-labelledby="backpackTitle" hidden>
+    <section>
+      <header><h2 id="backpackTitle">Mochila</h2><button id="backpackClose" type="button">Cerrar (I)</button></header>
+      <ul id="backpackItems"></ul>
+      <div id="backpackWorkshop" hidden><h3>Fabricación</h3><ul id="backpackRecipes"></ul></div>
+    </section>
+  </div>
+  <div id="prof"><h1>¡NIVEL 8!</h1><p>Elige tu profesión. Cambia cómo te mueves y peleas.</p>
+    <div id="cards">
+      <div class="card ok" data-p="vet"><h3>VETERINARIO</h3><p>Tu cyber-perro pelea contigo.<br><br><b>Vínculo (4):</b> el perro te lanza por los aires.</p></div>
+      <div class="card no" data-p="medic"><h3>MÉDICO</h3><p>Próximamente.</p></div>
+      <div class="card no" data-p="engineer"><h3>INGENIERO</h3><p>Próximamente.</p></div>
+      <div class="card no" data-p="artist"><h3>ARTISTA</h3><p>Próximamente.</p></div>
+    </div></div>
+  <div id="err"><div><h2>No se pudo iniciar el juego</h2><p id="errmsg"></p></div></div>
+</div>
+<script src="vendor/three.min.js"></script>
+<!-- el juego: scripts clásicos que comparten el ámbito global; el orden importa (ver tests/check.js) -->
+<script src="js/config.js"></script>
+<script src="js/juego/botin.js"></script>
+<script src="js/backpack.js"></script>
+<script src="js/core/arranque.js"></script>
+<script src="js/core/render.js"></script>
+<script src="js/mundo/texturas.js"></script>
+<script src="js/mundo/nivel.js"></script>
+<script src="js/mundo/cielo.js"></script>
+<script src="js/core/postproceso.js"></script>
+<script src="js/mundo/ciudad-datos.js"></script>
+<script src="js/mundo/maipu-datos.js"></script>
+<script src="js/mundo/ciudad.js"></script>
+<script src="js/mundo/ciudad-torres.js"></script>
+<script src="js/mundo/arquitectura.js"></script>
+<script src="js/mundo/arquitectura-unidades.js"></script>
+<script src="js/mundo/arquitectura-partes.js"></script>
+<script src="js/mundo/muebles.js"></script>
+<script src="js/mundo/muebles-malla.js"></script>
+<script src="js/mundo/muebles-interiores.js"></script>
+<script src="js/mundo/muebles-piezas.js"></script>
+<script src="js/mundo/muebles-locales.js"></script>
+<script src="js/mundo/muebles-amueblar.js"></script>
+<script src="js/mundo/muebles-planos.js"></script>
+<script src="js/mundo/muebles-publico.js"></script>
+<script src="js/mundo/manzanas.js"></script>
+<script src="js/mundo/calles.js"></script>
+<script src="js/mundo/maipu.js"></script>
+<script src="js/mundo/maipu-torre.js"></script>
+<script src="js/mundo/maipu-calles.js"></script>
+<script src="js/mundo/maipu-plaza.js"></script>
+<script src="js/mundo/maipu-lugares.js"></script>
+<script src="js/mundo/maipu-ensamblado.js"></script>
+<script src="js/mundo/metro-base.js"></script>
+<script src="js/juego/personajes-datos.js"></script>
+<script src="js/juego/personajes.js"></script>
+<script src="js/juego/personajes-anim.js"></script>
+<script src="js/juego/zombis.js"></script>
+<script src="js/juego/zombis-abom.js"></script>
+<script src="js/juego/zombis-motor.js"></script>
+<script src="js/juego/zataques.js"></script>
+<script src="js/juego/particulas.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/juego/estado.js"></script>
+<script src="js/core/entrada.js"></script>
+<script src="js/juego/avisos.js"></script>
+<script src="js/juego/combate.js"></script>
+<script src="js/core/fisica.js"></script>
+<script src="js/core/camara.js"></script>
+<script src="js/juego/hud.js"></script>
+<script src="js/core/escenas.js"></script>
+<script src="js/core/bucle.js"></script>
+</body>
+</html>
