@@ -1,0 +1,102 @@
+/* Cyber-Vet · js/core/bucle.js — gestor de escenas, mochila, teclas globales y bucle principal (va al final).
+   Script clásico: comparte el ámbito global con los demás js/ y el orden de carga de index.html importa. */
+"use strict";
+/* ================= Bucle ================= */
+let last=performance.now(),acc=0;const FIX=1/60;const PS={x:0,y:0,z:0},IP={x:0,y:0,z:0},_inp2={};
+const backpackView={
+  panel:$("backpack"),title:$("backpackTitle"),items:$("backpackItems"),
+  workshop:$("backpackWorkshop"),recipes:$("backpackRecipes")
+};
+backpack=createMetroBackpack(st,hpMax,enMax,toast,backpackView);
+backpack.begin();
+function saveSession(){
+  if(typeof GS==="undefined"||!GS)return;
+  const prev=GS.load()||{};
+  GS.save({
+    ...prev,
+    scene:escenas?escenas.current:"superficie",
+    metroZone:escenas?.metroBase?escenas.metroBase.zone:"surface",
+    bag:backpack.exportState(),
+    savedAt:Date.now()
+  });
+}
+function openBackpack(atBench=false){
+  if(!started||paused||BM.on)return;
+  paused=true;
+  mouseL=false;
+  for(const key in keys)keys[key]=false;
+  for(const key in pressedK)delete pressedK[key];
+  if(locked())document.exitPointerLock();
+  backpack.open(atBench);
+  $("backpackClose").focus();
+}
+function closeBackpack(){
+  if(backpackView.panel.hidden)return;
+  backpack.close();
+  saveSession();
+  paused=false;
+  lockPtr();
+}
+$("backpackOpen").addEventListener("click",()=>openBackpack());
+$("backpackClose").addEventListener("click",closeBackpack);
+addEventListener("keydown",e=>{
+  if(e.repeat||!started)return;
+  if(e.code==="KeyI"||(e.code==="Escape"&&!backpackView.panel.hidden)){
+    e.preventDefault();
+    if(backpackView.panel.hidden)openBackpack();else closeBackpack();
+  }else if(e.code==="KeyH"&&!paused){
+    if(backpack.use("medkit"))saveSession();
+  }
+});
+escenas=createSceneManager({
+  THREE,scene,player,dog,camera,st,respawnAt,toast,openBackpack,
+  surfaceQueryBoxes:qBoxesSurface,
+  surfaceUpdate(dt){
+    updFX(dt);
+    updLights(dt);
+    updZone(dt);
+    if(typeof skyDome!=="undefined")skyDome.update(dt);
+    updArq(dt);
+    updShadow(st.x,st.z);
+  },
+  onSave:saveSession
+});
+window.__cv={
+  escenas,backpack,metroBase:escenas.metroBase,saveSession,
+  MAIPU_DATA,MAIPU_MAP,
+  DUS,ALODM,updArq,setQuality,dog,st,prog,enemies,P,addXP,trySkill,boxes,
+  cam,spawnEnemy,scene,camera,legL,legR,FL,player,CJ,TJ,renderer,CAMPS,INTR,USE,ANX,FIRES,
+  BEAMS,MR
+};
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;
+  const inp=readInput();
+  if(started&&!paused){
+    acc+=dt;let first=true,n=0;
+    while(acc>=FIX&&n<6){
+      PS.x=st.x;
+      PS.y=st.y;
+      PS.z=st.z;
+      let i2=inp;
+      if(!first){
+        i2=Object.assign(_inp2,inp);
+        i2.jumpPressed=false;
+        i2.slidePressed=false;
+        i2.reset=false;
+      }
+      physics(FIX,i2);
+      first=false;
+      acc-=FIX;
+      n++;
+    }
+    if(n===6)acc=0;
+    if(!panel.classList.contains("on")){if(inp.s1)trySkill(0);if(inp.s2)trySkill(1);if(inp.s3)trySkill(2);if(inp.s4)trySkill(3);}
+    updCombat(dt);
+  }
+  {const al=started&&!paused?clamp(acc/FIX,0,1):1,jx=st.x-PS.x,jy=st.y-PS.y,jz=st.z-PS.z;
+   if(jx*jx+jy*jy+jz*jz>9||PS.x===0&&PS.z===0){IP.x=st.x;IP.y=st.y;IP.z=st.z;}else{IP.x=PS.x+jx*al;IP.y=PS.y+jy*al;IP.z=PS.z+jz*al;}}
+  animate(dt,inp);updCamera(dt,inp);updParts(dt);updAmbient(dt);escenas.update(dt);updPopups(dt);hud(dt);
+  renderPost(dt);
+}
+requestAnimationFrame(frame);
